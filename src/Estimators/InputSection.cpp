@@ -111,65 +111,67 @@ void InputSection::readXML(xmlNodePtr cur)
 
   // these attributes don't get an element name passed to them because by convention we save and define them unqualified.
   readAttributes(cur, "", {"type"});
-  // read parameters
-  xmlNodePtr element = cur->xmlChildrenNode;
-  while (element != NULL)
+  for (xmlNodePtr element = cur->xmlChildrenNode; element; element = element->next)
+    readChild(element);
+  setDefaults();
+  checkValid();
+}
+
+void InputSection::readParameters(const std::vector<xmlNodePtr>& nodes)
+{
+  for (xmlNodePtr node : nodes)
+    readChild(node);
+  setDefaults();
+  checkValid();
+}
+
+void InputSection::readChild(xmlNodePtr element)
+{
+  // ename is the "name" of the XML element i.e. <ename [attributes]>
+  std::string ename{lowerCase(castXMLCharToChar(element->name))};
+  // value of the elements attribute = name
+  std::string name(lowerCase(getXMLAttributeValue(element, "name")));
+  // we need both ename and name to figure out how to handle an element because of the <parameter name="actual_parameter"> pattern.
+  // If the name attribute isn't there it should equal the element name.
+  if (name.size() < 1)
+    name = ename;
+
+  if (isDelegate(ename))
   {
-    // ename is the "name" of the XML element i.e. <ename [attributes]>
-    std::string ename{lowerCase(castXMLCharToChar(element->name))};
-    // value of the elements attribute = name
-    std::string name(lowerCase(getXMLAttributeValue(element, "name")));
-    // we need both ename and name to figure out how to handle an element because of the <parameter name="actual_parameter"> pattern.
-    // If the name attribute isn't there it should equal the element name.
-    if (name.size() < 1)
+    handleDelegate(ename, element);
+  }
+  else if (isCustom(ename))
+  {
+    std::istringstream stream(XMLNodeString{element});
+    setFromStreamCustom(ename, name, stream);
+  }
+  else if (ename == "parameter" || isParameter(ename))
+  {
+    if (ename == "parameter")
+      ename = name;
+    else
+      // We do this because the semantics of parameters are such that name can not have a unique value because
+      // if it did have one that the equivalence of <parameter_name> and <parameter name="parameter_name"> would
+      // be broken. Input code being ported could depend on this an an invariant.
       name = ename;
-
-    if (isDelegate(ename))
-    {
-      handleDelegate(ename, element);
-    }
-    else if (isCustom(ename))
-    {
-      std::istringstream stream(XMLNodeString{element});
-      setFromStreamCustom(ename, name, stream);
-    }
-    else if (ename == "parameter" || isParameter(ename))
-    {
-      if (ename == "parameter")
-        ename = name;
-      else
-        // We do this because the semantics of parameters are such that name can not have a unique value because
-        // if it did have one that the equivalence of <parameter_name> and <parameter name="parameter_name"> would
-        // be broken. Input code being ported could depend on this an an invariant.
-        name = ename;
-      if (!isParameter(ename))
-      {
-        std::stringstream error;
-        error << "InputSection::readXML name " << name << " is not a parameter of " << section_name << "\n";
-        throw UniformCommunicateError(error.str());
-      }
-
-      std::istringstream stream(XMLNodeString{element});
-      setFromStream(name, stream);
-      readAttributes(element, name, {"name"});
-    }
-    else if (ename != "text")
+    if (!isParameter(ename))
     {
       std::stringstream error;
-      error << "InputSection::readXML node name " << ename << " is not handled by InputSection subtype " << section_name
-            << "\n";
+      error << "InputSection::readXML name " << name << " is not a parameter of " << section_name << "\n";
       throw UniformCommunicateError(error.str());
     }
-    // else can't be an error case because this is how the whitespace text nodes
-    element = element->next;
+
+    std::istringstream stream(XMLNodeString{element});
+    setFromStream(name, stream);
+    readAttributes(element, name, {"name"});
   }
-
-  // assign default values for optional variables
-  setDefaults();
-
-  // check input validity
-  checkValid();
-  //report();
+  else if (ename != "text")
+  {
+    std::stringstream error;
+    error << "InputSection::readXML node name " << ename << " is not handled by InputSection subtype " << section_name
+          << "\n";
+    throw UniformCommunicateError(error.str());
+  }
 }
 
 

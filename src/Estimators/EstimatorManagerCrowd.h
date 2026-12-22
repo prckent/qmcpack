@@ -27,6 +27,7 @@ namespace qmcplusplus
 {
 class MCWalkerConifugration;
 class QMCHamiltonian;
+struct ReptileSample;
 
 /** Thread local estimator container/accumulator
  *
@@ -80,7 +81,8 @@ public:
                   const RefVector<ParticleSet>& psets,
                   const RefVector<TrialWaveFunction>& wfns,
                   const RefVector<QMCHamiltonian>& hams,
-                  RandomBase<FullPrecRealType>& rng);
+                  RandomBase<FullPrecRealType>& rng,
+                  const std::vector<ReptileSample>* reptiles = nullptr);
 
   ScalarEstimatorBase& get_main_estimator() { return *main_estimator_; }
   RefVector<ScalarEstimatorBase> get_scalar_estimators() { return convertUPtrToRefVector(scalar_estimators_); }

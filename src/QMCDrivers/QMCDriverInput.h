@@ -31,7 +31,7 @@ public:
   using RealType              = QMCTraits::RealType;
   using FullPrecisionRealType = QMCTraits::FullPrecRealType;
 
-  void readXML(xmlNodePtr cur);
+  void readXML(xmlNodePtr cur, std::vector<xmlNodePtr>* method_parameters = nullptr);
 
   // To allow compile check if move constructor is still implicit
   QMCDriverInput()                                 = default;

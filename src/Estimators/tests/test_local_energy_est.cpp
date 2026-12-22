@@ -17,10 +17,12 @@
 #include "QMCHamiltonians/QMCHamiltonian.h"
 #include "Estimators/LocalEnergyEstimator.h"
 #include "Estimators/LocalEnergyOnlyEstimator.h"
+#include "Estimators/RMCLocalEnergyBatched.h"
 #include "QMCDrivers/WalkerProperties.h"
 #include "io/hdf/hdf_archive.h"
 
 #include <stdio.h>
+#include <array>
 #include <sstream>
 
 namespace qmcplusplus
@@ -104,6 +106,35 @@ TEST_CASE("LocalEnergy with hdf5", "[estimators]")
   LocalEnergyEstimator::RecordListType record;
   le_est.add2Record(record);
   // Not sure how to test this - for now make sure it doesn't crash
+}
+
+TEST_CASE("RMC batched endpoint and center weights", "[estimators]")
+{
+  QMCHamiltonian ham;
+  RMCLocalEnergyBatched estimator(RMCLocalEnergyInput{}, ham);
+  ScalarEstimatorBase::RecordListType record;
+  estimator.add2Record(record);
+
+  std::array<QMCTraits::FullPrecRealType, WP::NUMPROPERTIES> head{}, tail{}, center{};
+  head[WP::LOCALENERGY]   = 1;
+  tail[WP::LOCALENERGY]   = 3;
+  center[WP::LOCALENERGY] = 8;
+  head[WP::LOCALPOTENTIAL]   = -2;
+  tail[WP::LOCALPOTENTIAL]   = -6;
+  center[WP::LOCALPOTENTIAL] = -9;
+
+  estimator.accumulate({head.data(), tail.data(), center.data(), 3});
+  estimator.addAccumulated(record.begin());
+  const auto value = [&](const char* name) {
+    const auto column = std::find(record.Names.begin(), record.Names.end(), name);
+    REQUIRE(column != record.Names.end());
+    return record[column - record.Names.begin()];
+  };
+  CHECK(value("LocalEnergy") == 2);
+  CHECK(value("LocalEnergy_sq") == 5);
+  CHECK(value("LocalEnergy_p") == 8);
+  CHECK(value("LocalPotential") == -4);
+  CHECK(value("LocalPotential_pure") == -9);
 }
 
 } // namespace qmcplusplus

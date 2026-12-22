@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<simulation>
+  <project id="heg_rmc_batch_twist" series="0">
+    <parameter name="driver_version">batch</parameter>
+  </project>
+  <random seed="175"/>
+  <qmcsystem>
+    <simulationcell>
+      <parameter name="rs" condition="54">5.00</parameter>
+      <parameter name="bconds">p p p</parameter>
+      <parameter name="LR_dim_cutoff">15</parameter>
+    </simulationcell>
+    <particleset name="e" random="yes">
+      <group name="u" size="27"><parameter name="charge">-1</parameter></group>
+      <group name="d" size="27"><parameter name="charge">-1</parameter></group>
+    </particleset>
+    <wavefunction name="psi0" target="e">
+      <sposet_collection type="free">
+        <sposet name="spo-ud" size="27" twist="0.22 0.23 0.24"/>
+      </sposet_collection>
+      <determinantset>
+        <slaterdeterminant>
+          <determinant id="updet" sposet="spo-ud"/>
+          <determinant id="dndet" sposet="spo-ud"/>
+        </slaterdeterminant>
+      </determinantset>
+      <jastrow name="Jee" type="Two-Body" spin="yes" function="rpa"/>
+    </wavefunction>
+    <hamiltonian name="h0" type="generic" target="e">
+      <pairpot name="ElecElec" type="coulomb" source="e" target="e"/>
+    </hamiltonian>
+  </qmcsystem>
+  <qmc method="rmc" move="pbyp" checkpoint="-1">
+    <parameter name="total_walkers">3</parameter>
+    <parameter name="crowds">2</parameter>
+    <parameter name="timestep">0.125</parameter>
+    <parameter name="beta">1</parameter>
+    <parameter name="vmcpresteps">12</parameter>
+    <parameter name="warmupsteps">3</parameter>
+    <parameter name="steps">4</parameter>
+    <parameter name="blocks">2</parameter>
+  </qmc>
+</simulation>

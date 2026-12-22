@@ -16,6 +16,7 @@ set(QMCEST_SRC
     CSEnergyEstimator.cpp
     LocalEnergyEstimator.cpp
     RMCLocalEnergyEstimator.cpp
+    RMCLocalEnergyBatched.cpp
     EstimatorInput.cpp
     EstimatorManagerInput.cpp
     ParseGridInput.cpp

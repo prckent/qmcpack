@@ -34,7 +34,7 @@
 #include "PairCorrelationEstimator.h"
 #include "Estimators/LocalEnergyEstimator.h"
 #include "Estimators/LocalEnergyOnlyEstimator.h"
-#include "Estimators/RMCLocalEnergyEstimator.h"
+#include "Estimators/RMCLocalEnergyBatched.h"
 #include "QMCDrivers/SimpleFixedNodeBranch.h"
 #include "QMCDrivers/WalkerProperties.h"
 #include "Utilities/IteratorUtility.h"
@@ -101,7 +101,8 @@ void EstimatorManagerNew::constructEstimators(EstimatorManagerInput&& emi,
                                               const ParticleSet& pset,
                                               const TrialWaveFunction& twf,
                                               const QMCHamiltonian& H,
-                                              const PSPool& pset_pool)
+                                              const PSPool& pset_pool,
+                                              bool reptation)
 {
   for (auto& est_input : emi.get_estimator_inputs())
     if (!(createEstimator<SpinDensityInput>(est_input, pset.getLattice(), pset.getSpeciesSet()) ||
@@ -130,6 +131,13 @@ void EstimatorManagerNew::constructEstimators(EstimatorManagerInput&& emi,
           createScalarEstimator<RMCLocalEnergyInput>(scalar_input, H)))
       throw UniformCommunicateError(std::string(error_tag_) +
                                     "cannot construct a scalar estimator from scalar estimator input object.");
+
+  if (reptation && !dynamic_cast<RMCLocalEnergyBatched*>(main_estimator_.get()))
+  {
+    if (!emi.get_scalar_estimator_inputs().empty())
+      throw UniformCommunicateError("RMCBatched requires RMC as its main scalar estimator.");
+    addMainEstimator(std::make_unique<RMCLocalEnergyBatched>(RMCLocalEnergyInput{}, H));
+  }
 
   if (main_estimator_ == nullptr)
   {

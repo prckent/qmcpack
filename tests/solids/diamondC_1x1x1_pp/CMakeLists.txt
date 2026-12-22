@@ -429,6 +429,15 @@ if(add_estimator_tests)
     CHECK_ARGS -s 1 -q spindensity -e 20 -c 8 -p qmc_spindens_rmc_short -r qmc-ref/qmc_spindens_rmc_short.s001.stat_ref_spindensity.dat)
 
   qmc_run_and_check(
+    BASE_NAME short-diamondC_1x1x1_pp-sd_jas-rmcbatch-spindensity
+    BASE_DIR "${qmcpack_SOURCE_DIR}/tests/solids/diamondC_1x1x1_pp"
+    INPUT_FILE qmc_spindens_rmcbatch_short.in.xml
+    PROCS 2
+    THREADS 2
+    CHECK_SCRIPT check_stats.py
+    CHECK_ARGS -s 1 -q "spindensity spindensity" -e 20 -c 8 -p qmc_spindens_rmcbatch_short -r qmc-ref/qmc_spindens_rmc_short.s001.stat_ref_spindensity.dat)
+
+  qmc_run_and_check(
     BASE_NAME long-diamondC_1x1x1_pp-sd_jas-vmc-spindensity
     BASE_DIR "${qmcpack_SOURCE_DIR}/tests/solids/diamondC_1x1x1_pp"
     INPUT_FILE qmc_spindens_long${IFEXT}.in.xml

@@ -10,6 +10,7 @@
 //////////////////////////////////////////////////////////////////////////////////////
 
 #include "EstimatorManagerCrowd.h"
+#include "RMCLocalEnergyBatched.h"
 
 namespace qmcplusplus
 {
@@ -26,12 +27,21 @@ void EstimatorManagerCrowd::accumulate(const RefVector<MCPWalker>& walkers,
                                        const RefVector<ParticleSet>& psets,
                                        const RefVector<TrialWaveFunction>& wfns,
                                        const RefVector<QMCHamiltonian>& hams,
-                                       RandomBase<FullPrecRealType>& rng)
+                                       RandomBase<FullPrecRealType>& rng,
+                                       const std::vector<ReptileSample>* reptiles)
 {
   block_num_samples_ += walkers.size();
   for (MCPWalker& awalker : walkers)
     block_weight_ += awalker.Weight;
-  main_estimator_->accumulate(walkers);
+  if (reptiles)
+  {
+    assert(reptiles->size() == walkers.size());
+    auto& estimator = dynamic_cast<RMCLocalEnergyBatched&>(*main_estimator_);
+    for (const ReptileSample& sample : *reptiles)
+      estimator.accumulate(sample);
+  }
+  else
+    main_estimator_->accumulate(walkers);
   int num_scalar_estimators = scalar_estimators_.size();
   for (int i = 0; i < num_scalar_estimators; ++i)
     scalar_estimators_[i]->accumulate(walkers);

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<simulation>
+  <project id="qmc_cpu_limit_rmcbatch" series="0">
+    <parameter name="driver_version">batch</parameter>
+    <parameter name="max_seconds">36</parameter>
+  </project>
+  <include href="rmc_batch_system.xml"/>
+  <qmc method="rmc" move="pbyp" checkpoint="-1">
+    <parameter name="total_walkers">2</parameter>
+    <parameter name="timestep">0.008</parameter>
+    <parameter name="beads">32</parameter>
+    <parameter name="steps">500</parameter>
+    <parameter name="blocks">10000</parameter>
+  </qmc>
+</simulation>

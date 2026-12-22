@@ -106,7 +106,7 @@ private:
   int n_psi_ = 1;
 };
 
-class RMCLocalEnergyEstimator;
+class RMCLocalEnergyBatched;
 
 class RMCLocalEnergyInput
 {
@@ -117,16 +117,14 @@ class RMCLocalEnergyInput
     {
       section_name = "RMCLocalEnergy";
       section_name_alternates = {"rmc"};      
-      attributes   = {"name", "nobs", "type"};
+      attributes   = {"name", "nobs", "type", "hdf5"};
       integers     = {"nobs"};
-      strings      = {"name", "type"};
+      strings      = {"name", "type", "hdf5"};
     }
   };
 
 public:
-  using Consumer = RMCLocalEnergyEstimator;
-  // required because legacy code using RMCLocalEnergyEstimator does not use input object.
-  // So RMCLocalEnergyInput must be trivially constructable.
+  using Consumer = RMCLocalEnergyBatched;
 
   RMCLocalEnergyInput() = default;
   RMCLocalEnergyInput(xmlNodePtr cur);

@@ -34,6 +34,7 @@
 #include "QMCDrivers/CorrelatedSampling/CSVMC.h"
 #include "QMCDrivers/DMC/DMCFactory.h"
 #include "QMCDrivers/RMC/RMCFactory.h"
+#include "QMCDrivers/RMCBatched/RMCBatched.h"
 #include "VMC/VMCDriverInput.h"
 #include "VMC/VMCBatched.h"
 #include "DMC/DMCDriverInput.h"
@@ -60,7 +61,7 @@ namespace
 void validateBatchedMoveMode(QMCRunType run_type, const std::string& update_mode)
 {
   const bool batched_run = run_type == QMCRunType::VMC_BATCH || run_type == QMCRunType::DMC_BATCH ||
-      run_type == QMCRunType::LINEAR_OPTIMIZE_BATCH;
+      run_type == QMCRunType::RMC_BATCH || run_type == QMCRunType::LINEAR_OPTIMIZE_BATCH;
   if (!batched_run)
     return; // Preserve legacy VMC/DMC aliases and move behavior.
   if (update_mode != "pbyp" && update_mode != "allp")
@@ -131,10 +132,12 @@ QMCDriverFactory::DriverAssemblyState QMCDriverFactory::readSection(xmlNodePtr c
       das.new_run_type = QMCRunType::VMC_BATCH;
     else if (qmc_mode.find("dmc") < nchars) // order matters here
       das.new_run_type = QMCRunType::DMC_BATCH;
+    else if (qmc_mode == "rmc")
+      das.new_run_type = QMCRunType::RMC_BATCH;
     else if (qmc_mode.find("linear") < nchars)
       das.new_run_type = QMCRunType::LINEAR_OPTIMIZE_BATCH;
     else
-      throw UniformCommunicateError("QMC mode unknown. Valid modes for batched drivers are : vmc, dmc, linear.");
+      throw UniformCommunicateError("QMC mode unknown. Valid modes for batched drivers are : vmc, dmc, rmc, linear.");
     break;
   // Begin to separate driver version = batch input reading from the legacy input parsing
   case DV::LEGACY:
@@ -218,7 +221,8 @@ std::unique_ptr<QMCDriverInterface> QMCDriverFactory::createQMCDriver(xmlNodePtr
 
     auto makeEstimatorManager =
         [&](const std::optional<EstimatorManagerInput>& global_emi,
-            const std::optional<EstimatorManagerInput>& driver_emi) -> UPtr<EstimatorManagerNew> {
+            const std::optional<EstimatorManagerInput>& driver_emi,
+            bool reptation = false) -> UPtr<EstimatorManagerNew> {
       // This is done so that the application level input structures reflect the actual input to the code.
       // While the actual simulation objects still take singular input structures at construction.
       auto makeEstimatorManagerInput = [](auto& global_emi, auto& local_emi) -> EstimatorManagerInput {
@@ -234,7 +238,7 @@ std::unique_ptr<QMCDriverInterface> QMCDriverFactory::createQMCDriver(xmlNodePtr
 
       auto estimator_manager = std::make_unique<EstimatorManagerNew>(primaryH, comm);
       estimator_manager->constructEstimators(makeEstimatorManagerInput(global_emi, driver_emi), qmc_system, primaryPsi,
-                                             primaryH, particle_pool.getPool());
+                                             primaryH, particle_pool.getPool(), reptation);
       return estimator_manager;
     };
 
@@ -315,6 +319,19 @@ std::unique_ptr<QMCDriverInterface> QMCDriverFactory::createQMCDriver(xmlNodePtr
                                        MCPopulation(comm.size(), comm.rank(), qmc_system, primaryPsi, primaryH),
                                        RandomNumberControl::getChildrenRefs(), comm);
     }
+    else if (das.new_run_type == QMCRunType::RMC_BATCH)
+    {
+      if (qmc_system.isSpinor())
+        throw UniformCommunicateError("RMCBatched supports position-only particle-by-particle moves.");
+      QMCDriverInput common;
+      std::vector<xmlNodePtr> rmc_parameters;
+      common.readXML(cur, &rmc_parameters);
+      RMCDriverInput input(common, rmc_parameters);
+      auto manager = makeEstimatorManager(emi, common.get_estimator_manager_input(), true);
+      new_driver = std::make_unique<RMCBatched>(project_data_, std::move(common), std::move(manager), input, qmc_system,
+                                                MCPopulation(comm.size(), comm.rank(), qmc_system, primaryPsi, primaryH),
+                                                RandomNumberControl::getChildrenRefs(), comm);
+    }
     else if (das.new_run_type == QMCRunType::RMC)
     {
       RMCFactory fac(das.what_to_do[UPDATE_MODE], cur);
@@ -381,7 +398,8 @@ std::unique_ptr<QMCDriverInterface> QMCDriverFactory::createQMCDriver(xmlNodePtr
   bool allow_walker_logs = das.walkerlogs_tag == "yes" ||
       (das.walkerlogs_tag == "none" &&
        (das.new_run_type == QMCRunType::VMC || das.new_run_type == QMCRunType::DMC ||
-        das.new_run_type == QMCRunType::VMC_BATCH || das.new_run_type == QMCRunType::DMC_BATCH));
+        das.new_run_type == QMCRunType::VMC_BATCH || das.new_run_type == QMCRunType::DMC_BATCH ||
+        das.new_run_type == QMCRunType::RMC_BATCH));
   new_driver->requestWalkerLogs(allow_walker_logs);
 
   return new_driver;

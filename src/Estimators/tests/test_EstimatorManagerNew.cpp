@@ -88,7 +88,7 @@ TEST_CASE("EstimatorManagerNew::EstimatorManagerNew(EstimatorManagerInput,...)",
   // Because the only scalar estimator becomes the main estimator.
   CHECK(emn2.getNumScalarEstimators() == 0);
   EstimatorManagerNewTestAccess emnta2(emn2);
-  CHECK(emnta2.getMainEstimator().getName() == "RMCLocalEnergyEstimator");
+  CHECK(emnta2.getMainEstimator().getName() == "RMCLocalEnergyBatched");
 }
 
 TEST_CASE("EstimatorManagerNew_estimator_naming", "[estimators]")

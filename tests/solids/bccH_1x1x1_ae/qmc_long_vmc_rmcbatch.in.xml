@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<simulation>
+  <project id="qmc_long_vmc_rmcbatch" series="0">
+    <parameter name="driver_version">batch</parameter>
+  </project>
+  <random seed="438"/>
+  <include href="rmc_batch_system.xml"/>
+  <qmc method="vmc" move="pbyp" checkpoint="-1">
+    <estimator name="LocalEnergy" hdf5="no"/>
+    <parameter name="walkers_per_rank">16</parameter>
+    <parameter name="warmupsteps">100</parameter>
+    <parameter name="timestep">0.3</parameter>
+    <parameter name="usedrift">no</parameter>
+  </qmc>
+  <qmc method="rmc" move="pbyp" checkpoint="-1">
+    <parameter name="total_walkers">16</parameter>
+    <parameter name="crowds">4</parameter>
+    <parameter name="warmupsteps">40000</parameter>
+    <parameter name="timestep">0.008</parameter>
+    <parameter name="beads">400</parameter>
+    <parameter name="steps">10000</parameter>
+    <parameter name="blocks">1000</parameter>
+  </qmc>
+</simulation>

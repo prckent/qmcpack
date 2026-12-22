@@ -77,7 +77,8 @@ set(QMCDRIVERS
     CorrelatedSampling/CSVMCUpdatePbyP.cpp
     CorrelatedSampling/CSUpdateBase.cpp)
 
-set(QMCDRIVERS ${QMCDRIVERS} VMC/VMC.cpp VMC/VMCBatched.cpp WFOpt/CostFunction.cpp)
+set(QMCDRIVERS ${QMCDRIVERS} VMC/VMC.cpp VMC/VMCBatched.cpp WFOpt/CostFunction.cpp
+    RMCBatched/RMCBatched.cpp RMCBatched/RMCDriverInput.cpp)
 
 if(HAVE_MPI)
   set(QMCDRIVERS ${QMCDRIVERS} DMC/WalkerControlMPI.cpp DMC/WalkerReconfigurationMPI.cpp)

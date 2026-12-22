@@ -82,6 +82,7 @@ set(DRIVER_TEST_SRC
     test_VMCBatched.cpp
     test_CountingWaveFunctionComponent.cpp
     test_DMCBatched.cpp
+    test_RMCBatched.cpp
     test_L2Diffusion.cpp
     test_SFNBranch.cpp
     test_CostFunction.cpp

@@ -14,7 +14,6 @@
 #include <numeric>
 #include "OhmmsData/FileUtility.h"
 #include "Utilities/RandomGenerator.h"
-#include "Particle/Reptile.h"
 #include "type_traits/template_types.hpp"
 #include "Message/UniformCommunicateError.h"
 #include "CPU/math.hpp"

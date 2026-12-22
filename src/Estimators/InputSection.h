@@ -137,6 +137,9 @@ public:
    */
   void readXML(xmlNodePtr cur);
 
+  /// Parse parameter nodes already selected by the enclosing input reader.
+  void readParameters(const std::vector<xmlNodePtr>& nodes);
+
   // Initialize from unordered_map/initializer list
   void init(const std::unordered_map<std::string, std::any>& init_values);
 
@@ -242,6 +245,8 @@ protected:
   void report(std::ostream& out) const;
 
 private:
+  void readChild(xmlNodePtr element);
+
   // Query functions
   bool isAttribute(const std::string& name) const { return attributes.find(name) != attributes.end(); }
   bool isDelegate(const std::string& name) const { return delegates.find(name) != delegates.end(); }

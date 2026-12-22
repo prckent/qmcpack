@@ -21,9 +21,10 @@ RMCLocalEnergyEstimator::RMCLocalEnergyEstimator(QMCHamiltonian& ham, int nobs) 
   resizeBasedOnHamiltonian(ham);
 }
 
-RMCLocalEnergyEstimator::RMCLocalEnergyEstimator(RMCLocalEnergyInput&& input, const QMCHamiltonian& ham) : refH(ham), NObs(input.get_n_obs()), input_(input)
+const std::string& RMCLocalEnergyEstimator::getSubTypeStr() const
 {
-  resizeBasedOnHamiltonian(ham);
+  static const std::string type = "RMCLocalEnergy";
+  return type;
 }
 
 void RMCLocalEnergyEstimator::resizeBasedOnHamiltonian(const QMCHamiltonian& ham)

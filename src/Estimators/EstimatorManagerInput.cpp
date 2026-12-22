@@ -75,10 +75,7 @@ void EstimatorManagerInput::readXML(xmlNodePtr cur)
         app_warning() << "CSLocalEnergyEstimator support is at best experimental with batch drivers" << std::endl;
       }
       else if (atype == "rmc")
-      {
         appendScalarEstimatorInput<RMCLocalEnergyInput>(child);
-        app_warning() << "RMCLocalEnergyEstimator support is at best experimental with batch drivers" << std::endl;
-      }
       else if (atype == lowerCase(OneBodyDensityMatricesInput::type_tag))
         appendEstimatorInput<OneBodyDensityMatricesInput>(child);
       else if (atype == lowerCase(SpinDensityInput::type_tag))

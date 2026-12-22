@@ -1643,9 +1643,19 @@ Combining VMC and DMC in a single run (wavefunction optimization can be combined
 Reptation Monte Carlo
 ---------------------
 
-Note: reptation Monte Carlo is not currently supported as a batched driver.
-It can only be run by selecting use of legacy drivers via the driver_version project level setting, see :ref:`driver-version-parameter`.
-To aid prioritization, potential users are welcome to request porting and describe their science case.
+With ``driver_version="batch"`` (see :ref:`driver-version-parameter`),
+``<qmc method="rmc" move="pbyp">`` selects ``RMCBatched``. The batched driver supports
+position-only particle-by-particle moves, including complex wavefunctions. Each walker
+represents one independent reptile: ``total_walkers`` or ``walkers_per_rank`` counts
+reptiles, not beads. ``crowds`` distributes those reptiles over the batched execution
+contexts. Legacy RMC remains available with ``driver_version="legacy"``.
+
+Batched reptation grows one candidate bead per particle sweep (``substeps=1``).
+``maxdisplsq`` sets the squared displacement limit, which defaults to the square
+of the lattice short-range cutoff. ``filterscale`` sets the warmup energy-filter
+scale (default 10), and ``usebaretau="yes"`` disables the effective-timestep
+correction. Nonlocal pseudopotentials can be evaluated, but ``nonlocalmoves``
+must be ``no``.
 
 Like DMC, RMC is a projector-based method that allows sampling of the
 fixed-node wavefunction. However, by exploiting the path-integral
@@ -1669,7 +1679,7 @@ of the short-time propagator.
 
 The following table lists some of the more practical
 
-``vmc`` method:
+``rmc`` method:
 
   parameters:
 
@@ -1680,29 +1690,36 @@ The following table lists some of the more practical
   +-----------------+--------------+-------------------------+-------------+----------------------------------------------------------------+
   | ``timestep``    | real         | :math:`> 0`             | 0.1         | Trotter time step :math:`\tau` for each electron move          |
   +-----------------+--------------+-------------------------+-------------+----------------------------------------------------------------+
-  | ``beads``       | int          | :math:`> 0`             | 1           | Number of reptile beads :math:`M=\beta/\tau`                   |
+  | ``beads``       | int          | :math:`\geq 2`          | dep.        | Number of reptile beads :math:`M=\beta/\tau`                   |
   +-----------------+--------------+-------------------------+-------------+----------------------------------------------------------------+
   | ``blocks``      | integer      | :math:`> 0`             | 1           | Number of blocks                                               |
   +-----------------+--------------+-------------------------+-------------+----------------------------------------------------------------+
   | ``steps``       | integer      | :math:`\geq 0`          | 1           | Number of steps per block                                      |
   +-----------------+--------------+-------------------------+-------------+----------------------------------------------------------------+
-  | ``vmcpresteps`` | integer      | :math:`\geq 0`          | 0           | Propagates reptile using VMC for given number of steps         |
+  | ``vmcpresteps`` | integer      | :math:`\geq 0`          | beads + 2   | Propagates reptile using VMC for given number of steps         |
   +-----------------+--------------+-------------------------+-------------+----------------------------------------------------------------+
   | ``warmupsteps`` | integer      | :math:`\geq 0`          | 0           | Number of steps for warming up                                 |
   +-----------------+--------------+-------------------------+-------------+----------------------------------------------------------------+
-  | ``maxAge``      | integer      | :math:`\geq 0`          | 0           | Force accept for stuck reptile if age exceeds ``maxAge``       |
+  | ``maxAge``      | integer      | :math:`\geq 0`          | 10          | Age threshold for forced acceptance; 0 disables it in batch   |
   +-----------------+--------------+-------------------------+-------------+----------------------------------------------------------------+
 
 Additional information:
 
 Because of the sampling differences between DMC ensembles of walkers and
-RMC reptiles, the RMC block should contain the following estimator
-declaration to ensure correct sampling:
-``<estimator name="RMC" hdf5="no">``.
+RMC reptiles, the legacy RMC block should contain ``<estimator name="RMC" hdf5="no"/>``.
+The batched driver selects this scalar estimator by default. Batched operator
+estimators sample the center bead; for example, spin density can be measured with the
+batched ``spindensity`` estimator in the RMC section.
 
 -  ``beta`` or ``beads``? One or the other can be specified, and from
    the Trotter time step, the code will construct an appropriately sized
-   reptile. If both are given, ``beta`` overrides ``beads``.
+   reptile. If both are given, ``beads`` takes precedence and determines the effective ``beta``.
+
+-  **Starting a section:** Batched RMC seeds each reptile from a walker configuration
+   (for example, from a preceding VMC run). The warmup steps do not contribute to
+   production measurements. A following QMC section receives one center configuration
+   per reptile. Walker checkpoints contain configurations, not complete reptile paths;
+   resuming an existing path and interpolating paths between sections are not supported.
 
 -  **Mixed vs. pure observables?** Configurations sampled by the
    endpoints of the reptile are distributed according to the mixed
@@ -1737,10 +1754,9 @@ declaration to ensure correct sampling:
    action (symmetrized), with Umrigar’s scaled drift near nodes. In this
    regard, the propagator is identical to the one QMCPACK uses in DMC.
 
--  **Sampling**: We use Ceperley’s bounce algorithm. ``MaxAge`` is used
-   in case the reptile gets stuck, at which point the code forces move
-   acceptance, stops accumulating statistics, and reequilibrates the
-   reptile. Very rarely will this be required. For move proposals, we
+-  **Sampling**: We use Ceperley’s bounce algorithm. In the batched driver,
+   ``maxage`` can force acceptance of a proposed bead if either end of the path
+   is stuck; a sweep with no accepted particle moves still bounces. For move proposals, we
    use particle-by-particle VMC a total of :math:`N_e` times to generate
    a new all-electron configuration, at which point the action is
    computed and the move is either accepted or rejected.

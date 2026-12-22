@@ -23,6 +23,16 @@ qmc_run_and_check(
 # Fixed-seed references after correcting accepted k-space densities and
 # proposed gradients, checked against full recomputation (PR #6386).
 if(QMC_COMPLEX)
+  list(APPEND HEG_RMC_BATCH_SCALARS "samples" "24 0.0")
+  qmc_run_and_check(
+    BASE_NAME short-heg_54_J2rpa-rmcbatch-twist
+    BASE_DIR "${qmcpack_SOURCE_DIR}/tests/heg/heg_54_J2rpa"
+    INPUT_FILE heg.rmc_batch_twist.xml
+    PROCS 2
+    THREADS 2
+    SERIES 0
+    SCALAR_VALUES HEG_RMC_BATCH_SCALARS)
+
   if(QMC_MIXED_PRECISION)
     list(APPEND DET_HEG54J2RPA_SCALARS "totenergy" "-3.89404867 0.000007")
     list(APPEND DET_HEG54J2RPA_SCALARS "kinetic" "3.43353584 0.000007")

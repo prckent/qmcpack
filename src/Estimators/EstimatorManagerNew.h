@@ -90,7 +90,8 @@ public:
                            const ParticleSet& pset_primary,
                            const TrialWaveFunction& twf_primary,
                            const QMCHamiltonian& H,
-                           const PSPool& pset_pool);
+                           const PSPool& pset_pool,
+                           bool reptation = false);
 
   /** Start the manager at the beginning of a driver run().
    * Open files. Setting zeros.

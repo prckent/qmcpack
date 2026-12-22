@@ -31,7 +31,7 @@ namespace qmcplusplus
  *   -- 0 = dump after the completion of a qmc section
  *   -- n = dump after n blocks
  */
-void QMCDriverInput::readXML(xmlNodePtr cur)
+void QMCDriverInput::readXML(xmlNodePtr cur, std::vector<xmlNodePtr>* method_parameters)
 {
   // ParameterSet has an dependency on the lifetime of the backing xmlNodePtr
   // so its better it not live long
@@ -103,6 +103,12 @@ void QMCDriverInput::readXML(xmlNodePtr cur)
         else
           estimator_manager_input_ = std::optional<EstimatorManagerInput>(std::in_place, tcur);
       }
+      else if (method_parameters && tcur->type == XML_ELEMENT_NODE && cname != "qmcsystem")
+      {
+        const auto key = cname == "parameter" ? lowerCase(getXMLAttributeValue(tcur, "name")) : cname;
+        if (parameter_set.m_param.count(key) == 0)
+          method_parameters->push_back(tcur);
+      }
       tcur = tcur->next;
     }
   }
@@ -127,10 +133,10 @@ void QMCDriverInput::readXML(xmlNodePtr cur)
   // \todo this should be moved to a checkParticularValidity override
   // when QMCDriverInput is modernized.
   const std::string error_tag{"QMCDriverInput: "};
+  if (estimator_measurement_period_ <= 0)
+    throw UniformCommunicateError(error_tag + "estimator_period must be positive!");
   if (requested_steps_ % estimator_measurement_period_ != 0)
-  {
     throw UniformCommunicateError(error_tag + " steps must be a multiple of estimator measurement period!");
-  }
 }
 
 } // namespace qmcplusplus

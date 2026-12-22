@@ -153,6 +153,26 @@ qmc_run_and_check(
 
 # Check CPU time limit
 cpu_limit_run("bccH_1x1x1_ae-rmc-1-1" "${qmcpack_SOURCE_DIR}/tests/solids/bccH_1x1x1_ae" 1 1 120 qmc_cpu_limit_rmc.xml)
+cpu_limit_run("bccH_1x1x1_ae-rmcbatch-1-1" "${qmcpack_SOURCE_DIR}/tests/solids/bccH_1x1x1_ae" 1 1 60 qmc_cpu_limit_rmcbatch.xml)
+
+list(APPEND BCC_H_RMC_BATCH_SCALARS "totenergy" "-1.8420 0.0011")
+list(APPEND BCC_H_RMC_BATCH_SCALARS "samples" "1280000 0.0")
+qmc_run_and_check(
+  BASE_NAME short-bccH_1x1x1_ae-sd_jas-rmcbatch
+  BASE_DIR "${qmcpack_SOURCE_DIR}/tests/solids/bccH_1x1x1_ae"
+  INPUT_FILE qmc_short_vmc_rmcbatch.in.xml
+  PROCS 1
+  THREADS 4
+  SERIES 1
+  SCALAR_VALUES BCC_H_RMC_BATCH_SCALARS)
+qmc_run_and_check(
+  BASE_NAME short-bccH_1x1x1_ae-sd_jas-rmcbatch
+  BASE_DIR "${qmcpack_SOURCE_DIR}/tests/solids/bccH_1x1x1_ae"
+  INPUT_FILE qmc_short_vmc_rmcbatch.in.xml
+  PROCS 2
+  THREADS 2
+  SERIES 1
+  SCALAR_VALUES BCC_H_RMC_BATCH_SCALARS)
 
 # Plane wave test of bccH (no pp, so faster than typical solids)
 # Reduced number of blocks and samples compared to other short bccH tests
@@ -241,5 +261,20 @@ qmc_run_and_check(
   SCALAR_VALUES LONG_BCC_H_RMC_SCALARS # DMC
 )
 
+qmc_run_and_check(
+  BASE_NAME long-bccH_1x1x1_ae-sd_jas-rmcbatch
+  BASE_DIR "${qmcpack_SOURCE_DIR}/tests/solids/bccH_1x1x1_ae"
+  INPUT_FILE qmc_long_vmc_rmcbatch.in.xml
+  PROCS 2
+  THREADS 4
+  SERIES 1
+  SCALAR_VALUES LONG_BCC_H_RMC_SCALARS)
+
 get_property(CURRENT_TESTS DIRECTORY PROPERTY TESTS)
+foreach(rmc_test IN LISTS CURRENT_TESTS)
+  if(rmc_test MATCHES "-rmcbatch-(r[0-9]+-t[0-9]+|1-1)$")
+    maybe_symlink("${CMAKE_CURRENT_SOURCE_DIR}/rmc_batch_system.xml"
+                  "${CMAKE_CURRENT_BINARY_DIR}/${rmc_test}/rmc_batch_system.xml")
+  endif()
+endforeach()
 add_labels_for_tests("${CURRENT_TESTS}")

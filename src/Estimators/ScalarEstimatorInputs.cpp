@@ -55,6 +55,8 @@ CSLocalEnergyInput::CSLocalEnergyInput(xmlNodePtr cur)
 RMCLocalEnergyInput::RMCLocalEnergyInput(xmlNodePtr cur)
 {
   input_section_.readXML(cur);
+  if (input_section_.has("hdf5") && input_section_.get<std::string>("hdf5") != "no")
+    throw UniformCommunicateError("RMC scalar estimators support only hdf5=\"no\".");
   readNameTypeLikeLegacy(input_section_, name_, type_);
   auto setIfInInput = LAMBDA_setIfInInput;
   setIfInInput(n_obs_, "nobs");
